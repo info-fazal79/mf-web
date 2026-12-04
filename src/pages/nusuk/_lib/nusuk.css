@@ -125,8 +125,14 @@ html:has(#nk-headbar) { background-color: var(--color-emerald-900); }
 .nk-video-btn:hover { border-color: rgba(204, 0, 0, 0.55); box-shadow: 0 6px 18px -10px rgba(204, 0, 0, 0.55); }
 .nk-video-btn:active { transform: scale(0.99); }
 /* Ribatul Ummah promo under the code card */
-.nk-ru { background: linear-gradient(135deg, #0b5a43, #053d2d); border: 1px solid rgba(242, 201, 76, 0.55); box-shadow: 0 10px 24px -16px rgba(5, 61, 45, 0.8); transition: border-color 0.15s, transform 0.08s; }
-.nk-ru:hover { border-color: #f2c94c; }
+.nk-ru { position: relative; overflow: hidden; isolation: isolate; background: linear-gradient(135deg, #0b5a43, #053d2d); border: 2px solid #f2c94c; transition: transform 0.08s; animation: nk-ru-glow 2.4s ease-in-out infinite; }
+/* always-on highlight: a soft gold glow that breathes + a light sweep across the card */
+.nk-ru::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(100deg, transparent 30%, rgba(255, 236, 170, 0.28) 50%, transparent 70%); transform: translateX(-120%); animation: nk-ru-sweep 3.2s ease-in-out infinite; }
+@keyframes nk-ru-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(242, 201, 76, 0.55), 0 8px 20px -14px rgba(5, 61, 45, 0.8); } 50% { box-shadow: 0 0 0 5px rgba(242, 201, 76, 0.18), 0 0 22px 2px rgba(242, 201, 76, 0.45); } }
+@keyframes nk-ru-sweep { 0%, 35% { transform: translateX(-120%); } 75%, 100% { transform: translateX(120%); } }
+.nk-ru-go { animation: nk-ru-nudge 2.4s ease-in-out infinite; }
+@keyframes nk-ru-nudge { 0%, 100% { transform: none; } 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .nk-ru, .nk-ru::after, .nk-ru-go { animation: none; } }
 .nk-ru:active { transform: scale(0.99); }
 .nk-ru-after:hover { border-color: #e0b93a; }
 @media (max-width: 639px) { .nk-ru-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } }
