@@ -1,0 +1,276 @@
+---
+/**
+ * muhammadfazal.com/blood-point: a copy of the Blood Point landing page from ribatulummah.com/blood-point
+ * (Ribatul Ummah project: src/app/(site)/blood-point). On purpose it does not use BaseLayout: no site
+ * header, footer, global styles or service worker; only its own styles (src/styles/blood-point.css, every
+ * rule under .bp). The app screens and fonts are in public/blood-point/.
+ * The version line asks /api/blood-point/version (worker/index.js), which reads the app's server.
+ */
+import '../styles/blood-point.css';
+
+/** Download and privacy links, exactly as on ribatulummah.com (src/lib/site.ts → BLOOD_POINT). */
+const DOWNLOAD = 'https://app.ribatulummah.com/blood/download';
+const PRIVACY = 'https://app.ribatulummah.com/blood/privacy';
+/** Shown until the worker answers with the newest published version. */
+const VERSION = '1.0.2';
+
+/** Real screens of the app, in the order of the steps. */
+const SCREENS = ['home', 'donors', 'form', 'chat', 'map', 'account'];
+const TABS = ['ডোনার', 'আবেদন', 'চ্যাট', 'ম্যাপ', 'হিসাব'];
+const STEPS = [
+  ['কাছের ডোনার আগে', 'রক্তের গ্রুপ আর এলাকা দিন। কে কত দূরে, এখন দিতে পারবেন কি না, সব এক তালিকায়।'],
+  ['এক আবেদনে অনেকের কাছে খবর', 'আবেদন যাচাই হলেই কাছের ডোনারদের ফোনে নোটিফিকেশন যায়।'],
+  ['কথা বলুন, পথ দেখান', 'চ্যাটেই লাইভ লোকেশন। ফোন নম্বর দেখা যায় শুধু ডোনার নিশ্চিত হলে।'],
+  ['কোন জেলায় কত ডোনার', 'ম্যাপে এক নজরে দেখুন, জেলায় চাপ দিলেই সেখানকার তালিকা।'],
+  ['আবার কবে দিতে পারবেন', 'তারিখ মনে রাখতে হবে না। সময় হলে অ্যাপই জানিয়ে দেবে।'],
+];
+const INSTALL = [
+  ['১', 'ফাইলটি নামান', 'ডাউনলোড বোতামে চাপুন, নামলে খুলুন।'],
+  ['২', 'অনুমতি দিন', 'প্লে স্টোরের বাইরে বলে ফোন একবার জিজ্ঞেস করবে।'],
+  ['৩', 'ইনস্টল চাপুন', 'Google অ্যাকাউন্ট দিয়ে ঢুকলেই শুরু।'],
+];
+/** Thin layers between the front and the back that make the edge of the phone. */
+const SLICES = 13;
+const slices = Array.from({ length: SLICES }, (_, i) => ({
+  cls: i === 0 || i === SLICES - 1 ? 'slice rim' : 'slice',
+  z: (i / (SLICES - 1) - 0.5).toFixed(3),
+}));
+const downloadIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>';
+---
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#c8102e" />
+    <title>ব্লাড পয়েন্ট</title>
+    <meta name="description" content="রক্ত লাগলে কাছের ডোনার খুঁজুন, সম্ভব হলে নিজে দিন।" />
+    <link rel="canonical" href="https://ribatulummah.com/blood-point" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="ব্লাড পয়েন্ট" />
+    <meta property="og:description" content="রক্ত লাগলে কাছের ডোনার খুঁজুন, সম্ভব হলে নিজে দিন।" />
+    <meta property="og:image" content="https://muhammadfazal.com/blood-point/home.webp" />
+    <link rel="icon" href="https://ribatulummah.com/pwa-icon/192" />
+    <link rel="preload" as="image" href="/blood-point/home.webp" fetchpriority="high" />
+    <link rel="preload" as="font" type="font/woff2" href="/blood-point/fonts/bornomala-bold.woff2" crossorigin />
+    <style is:global>
+      /* Bangla in Bornomala, Latin and digits in Ubuntu (same fonts as ribatulummah.com) */
+      @font-face { font-family: Bornomala; src: url(/blood-point/fonts/bornomala-regular.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+      @font-face { font-family: Bornomala; src: url(/blood-point/fonts/bornomala-bold.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+      @font-face { font-family: Ubuntu; src: url(/blood-point/fonts/ubuntu-400.woff2) format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+      @font-face { font-family: Ubuntu; src: url(/blood-point/fonts/ubuntu-700.woff2) format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+      /* the few base rules the original gets from its site (Tailwind's reset + body) */
+      *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid; }
+      :root { --font-ubuntu: Ubuntu; }
+      html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+      body { background: #5e0614; color: #fff; font-family: Ubuntu, Bornomala, system-ui, sans-serif; font-size: 17px; line-height: 1.75; -webkit-font-smoothing: antialiased; }
+      img, svg { display: block; vertical-align: middle; }
+      a { color: inherit; text-decoration: inherit; }
+      button { font: inherit; color: inherit; background: transparent; }
+      p { text-wrap: pretty; }
+    </style>
+  </head>
+  <body>
+    <div class="bp">
+      <section class="tour" id="bp-tour">
+        <div class="sky" aria-hidden="true"><div><div class="rings"></div></div></div>
+        <div class="stage">
+          <div class="rings"></div>
+          <div class="floor"></div>
+          <div class="phone" role="img" aria-label="ফোনে ব্লাড পয়েন্ট অ্যাপ">
+            {slices.map((s) => <div class={s.cls} style={`transform: translateZ(calc(var(--t) * ${s.z}))`}></div>)}
+            <div class="back">
+              <div class="cam"><i></i><i></i></div>
+              <svg class="mark" viewBox="0 0 82 100">
+                <path fill="#fff" d="M41 0C47.6 16 80.4 46 80.4 66 80.4 88 62.3 100 41 100 19.7 100 1.6 88 1.6 66 1.6 46 34.4 16 41 0Z" />
+                <path fill="none" stroke="#b80e2a" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round" d="M16 68H31L38 50 46 84 52 68H66" />
+              </svg>
+            </div>
+            <div class="front">
+              <div class="screen">
+                {SCREENS.map((s, i) => (
+                  <img src={`/blood-point/${s}.webp`} class={i === 0 ? 'on' : undefined} fetchpriority={i === 0 ? 'high' : 'low'} alt="" draggable="false" />
+                ))}
+                <div class="bar">
+                  <span>9:41</span>
+                  <svg viewBox="0 0 46 12" fill="#221518">
+                    <path d="M0 12 14 0V12Z" />
+                    <rect x="21" y="1" width="21" height="10" rx="3" />
+                    <rect x="43" y="4" width="2.5" height="4" rx="1" />
+                  </svg>
+                </div>
+                <span class="hole"></span>
+                <div class="shine"></div>
+              </div>
+            </div>
+          </div>
+          <nav class="tabs" aria-label="অ্যাপে যা আছে">
+            {TABS.map((t) => <button type="button">{t}</button>)}
+          </nav>
+        </div>
+
+        <div class="steps">
+          <div class="step">
+            <h1>কেউ অপেক্ষা করছে আপনার এক ব্যাগ রক্তের জন্য</h1>
+            <p class="say">রক্ত লাগলে কাছের ডোনার খুঁজুন, সম্ভব হলে নিজে দিন।</p>
+            <a class="get" href={DOWNLOAD}><Fragment set:html={downloadIcon} />অ্যাপ ডাউনলোড করুন</a>
+            <p class="small">বিনামূল্যে, অ্যান্ড্রয়েড ফোনের জন্য</p>
+            <p class="ver">Version <span data-bp-ver>{VERSION}</span></p>
+          </div>
+          {STEPS.map(([title, say]) => (
+            <div class="step">
+              <h2>{title}</h2>
+              <p class="say">{say}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="end">
+        <div class="sheet">
+          <div class="buy">
+            <h2>আজই ফোনে রাখুন</h2>
+            <a class="get" href={DOWNLOAD}><Fragment set:html={downloadIcon} />অ্যাপ ডাউনলোড করুন</a>
+            <p class="small">অ্যান্ড্রয়েড ৭ বা তার পরের ফোনে চলে।</p>
+            <p class="ver">Version <span data-bp-ver>{VERSION}</span></p>
+          </div>
+          <ol>
+            {INSTALL.map(([n, title, text]) => (
+              <li data-n={n}><b>{title}</b><span>{text}</span></li>
+            ))}
+          </ol>
+        </div>
+        <p class="foot">
+          রক্তের বিনিময়ে টাকা চাওয়া বা দেওয়া নিষেধ। <a href={PRIVACY}>গোপনীয়তা নীতি</a>
+          <br />
+          ফোনের স্ক্রিনে দেখানো নাম ও সংখ্যা নমুনা।
+        </p>
+      </section>
+    </div>
+
+    <script>
+      // The newest published app version (worker/index.js reads it from the app's server, kept 5 minutes)
+      fetch('/api/blood-point/version')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { version?: string } | null) => {
+          const v = j?.version;
+          if (typeof v === 'string' && /^\d+(\.\d+){1,3}$/.test(v)) document.querySelectorAll('[data-bp-ver]').forEach((el) => (el.textContent = v));
+        })
+        .catch(() => {});
+
+      // ---- The phone (same as tour.tsx on ribatulummah.com): it turns once around between two steps,
+      // and the screen changes while the glass is turned away.
+      /** How the phone stands at each step, as [turn, tilt] in degrees. */
+      const STAND: [number, number][] = [[-24, 7], [22, 5], [-20, 6], [24, 4], [-18, 8], [20, 5]];
+      const ease = (v: number) => {
+        const x = Math.min(1, Math.max(0, (v - 0.22) / 0.56));
+        return x * x * (3 - 2 * x);
+      };
+      const tour = document.getElementById('bp-tour');
+      if (tour) {
+        const one = (sel: string) => tour.querySelector<HTMLElement>(sel)!;
+        const phone = one('.phone');
+        const shine = one('.shine');
+        const tabBar = one('.tabs');
+        const steps = [...one('.steps').children] as HTMLElement[];
+        const tabs = [...tabBar.children] as HTMLElement[];
+        const pics = [...one('.screen').querySelectorAll('img')];
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        let at = 0;
+        let ry = calm ? 0 : -150;
+        let rx = 10;
+        let dragY = 0;
+        let dragX = 0;
+        let tiltY = 0;
+        let tiltX = 0;
+        let from: [number, number] | null = null;
+        let frame = 0;
+        let last = 0; // time of the previous drawing, 0 while it stands still
+        let shown = Math.max(0, pics.findIndex((p) => p.classList.contains('on')));
+
+        const read = () => {
+          const top = steps[0].getBoundingClientRect().top;
+          at = Math.min(steps.length - 1, Math.max(0, -top / steps[0].offsetHeight));
+          // on phones the words go up behind the phone, so they fade sooner on that side
+          const narrow = innerWidth <= 860;
+          steps.forEach((s, i) => {
+            const up = narrow && at > i;
+            s.style.opacity = String(Math.max(0, 1 - Math.max(0, Math.abs(at - i) - (up ? 0.04 : 0.16)) * (up ? 4.5 : 3.2)));
+          });
+          const n = Math.round(at);
+          tabs.forEach((b, i) => b.setAttribute('aria-current', String(i + 1 === n)));
+          tabBar.classList.toggle('first', n === 0);
+          go();
+        };
+        const go = () => {
+          if (!frame) frame = requestAnimationFrame(draw);
+        };
+        const draw = (now: number) => {
+          frame = 0;
+          // counted in 60ths of a second, so it moves at the same speed on slow phones and fast screens
+          const beats = last ? Math.min(6, (now - last) / (1000 / 60)) : 1;
+          last = now;
+          const i = Math.floor(at);
+          const f = ease(at - i);
+          const a = STAND[i];
+          const b = STAND[Math.min(i + 1, STAND.length - 1)];
+          const turn = calm ? 0 : 360 * (i + f);
+          const ty = turn + a[0] + (b[0] - a[0]) * f + dragY + tiltY;
+          const tx = a[1] + (b[1] - a[1]) * f + dragX + tiltX;
+          if (from === null) {
+            dragY *= 0.9 ** beats;
+            dragX *= 0.9 ** beats;
+          }
+          const k = 1 - (from ? 0.5 : 0.86) ** beats;
+          ry += (ty - ry) * k;
+          rx += (tx - rx) * k;
+          phone.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+          shine.style.backgroundPosition = `${50 + Math.sin((ry * Math.PI) / 180) * 70}% 0`;
+          // the picture changes only while the glass is turned away
+          const want = Math.round(i + f);
+          const away = Math.cos((ry * Math.PI) / 180) < 0.05;
+          if (want !== shown && (away || calm || Math.abs(ty - ry) < 40)) {
+            pics[shown].classList.remove('on');
+            pics[want].classList.add('on');
+            shown = want;
+          }
+          if (Math.abs(ty - ry) > 0.05 || Math.abs(tx - rx) > 0.05 || Math.abs(dragY) > 0.1 || want !== shown) go();
+          else last = 0;
+        };
+
+        // turned by hand
+        phone.addEventListener('pointerdown', (e) => {
+          from = [e.clientX - dragY * 1.6, e.clientY];
+          phone.setPointerCapture(e.pointerId);
+        });
+        phone.addEventListener('pointermove', (e) => {
+          if (!from) return;
+          dragY = (e.clientX - from[0]) / 1.6;
+          if (e.pointerType === 'mouse') dragX = Math.max(-25, Math.min(25, (from[1] - e.clientY) / 6));
+          go();
+        });
+        const drop = () => {
+          from = null;
+          go();
+        };
+        phone.addEventListener('pointerup', drop);
+        phone.addEventListener('pointercancel', drop);
+
+        // it leans a little to the mouse
+        if (!calm && matchMedia('(hover: hover)').matches) {
+          tour.addEventListener('pointermove', (e) => {
+            tiltY = (e.clientX / innerWidth - 0.5) * 14;
+            tiltX = (0.5 - e.clientY / innerHeight) * 8;
+            go();
+          });
+        }
+
+        tabs.forEach((b, i) => b.addEventListener('click', () => steps[i + 1].scrollIntoView({ behavior: calm ? 'auto' : 'smooth' })));
+        addEventListener('scroll', read, { passive: true });
+        addEventListener('resize', read);
+        read();
+      }
+    </script>
+  </body>
+</html>

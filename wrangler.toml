@@ -3,7 +3,8 @@
 name = "mf-web"
 compatibility_date = "2024-09-23"
 # Small worker for campaign share links (/s/...). Every other URL is served
-# straight from ./dist as before (the worker is only run first for /s/*).
+# straight from ./dist as before (the worker is only run first for /s/* and
+# /api/blood-point/version, the app version line of /blood-point).
 main = "worker/index.js"
 
 [assets]
@@ -12,7 +13,7 @@ binding = "ASSETS"
 # Multi-page Astro site with its own 404 page (src/pages/404.astro → dist/404.html).
 not_found_handling = "404-page"
 html_handling = "auto-trailing-slash"
-run_worker_first = ["/s/*"]
+run_worker_first = ["/s/*", "/api/blood-point/version"]
 
 # Public values (the same ones the site's own JavaScript already uses).
 # The campaign secret is NOT here: add it in Cloudflare as a Secret named

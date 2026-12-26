@@ -33,9 +33,40 @@ ${image ? `<meta property="og:image" content="${esc(image)}">` : ''}
 </head><body><a href="${esc(dest)}">${esc(title)}</a></body></html>`;
 }
 
+/**
+ * /api/blood-point/version: the newest published Blood Point app version for muhammadfazal.com/blood-point.
+ * The app's server sends no CORS header, so the page cannot ask it from the browser; this asks it at most
+ * once in 5 minutes (Cloudflare cache) and returns only { version }. The same rule as ribatulummah.com:
+ * update.latest, used only when update.apk is there.
+ */
+const BLOOD_CONFIG = 'https://app.ribatulummah.com/api/blood/config';
+async function bloodPointVersion(request, ctx) {
+  const cache = caches.default;
+  const key = new Request(new URL('/api/blood-point/version', request.url).toString());
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  let version = null;
+  try {
+    const r = await fetch(BLOOD_CONFIG, { signal: AbortSignal.timeout(2500) });
+    if (r.ok) {
+      const update = (await r.json())?.update;
+      const latest = update?.apk ? update.latest : null;
+      if (typeof latest === 'string' && /^\d+(\.\d+){1,3}$/.test(latest)) version = latest;
+    }
+  } catch {
+    /* the page keeps the version it was built with */
+  }
+  const res = new Response(JSON.stringify({ version }), {
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': version ? 'public, max-age=300' : 'no-store' },
+  });
+  if (version) ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/blood-point/version') return bloodPointVersion(request, ctx);
     const m = url.pathname.match(/^\/s\/([A-Za-z0-9]{6,20})\/?$/);
     if (!m) return env.ASSETS.fetch(request);
 
